@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bow and Arrow Game Improved</title>
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: linear-gradient(#87CEEB, #fff);
+    user-select: none;
+}
+
+#gameContainer {
+    position: relative;
+    margin: 20px auto;
+    width: 400px;
+    height: 600px;
+    background-color: #228B22;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+}
+
+#bow {
+    position: absolute;
+    bottom: 20px;
+    left: 180px;
+    width: 40px;
+    height: 60px;
+    background-color: brown;
+    border-radius: 5px;
+    transition: left 0.1s;
+}
+
+.arrow {
+    position: absolute;
+    width: 5px;
+    height: 20px;
+    background: linear-gradient(to top, gray 0%, white 100%);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    border-radius: 1px;
+    transform-origin: bottom center;
+}
+
+.target {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background-color: red;
+    border-radius: 50%;
+    transition: transform 0.1s, background-color 0.1s;
+}
+
+#scoreBoard {
+    font-size: 24px;
+    margin: 10px;
+    font-weight: bold;
+}
+
+#restartBtn {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 20px;
+    font-size: 18px;
+    cursor: pointer;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 4px #1c7430;
+}
+
+#controls {
+    margin-top: 10px;
+}
+
+.btn {
+    font-size: 18px;
+    padding: 15px 25px;
+    margin: 5px;
+    border-radius: 10px;
+    border: none;
+    background-color: #007bff;
+    color: white;
+    box-shadow: 0 4px #0056b3;
+    cursor: pointer;
+}
+
+.btn:active {
+    box-shadow: 0 2px #0056b3;
+    transform: translateY(2px);
+}
+</style>
+</head>
+<body>
+
+<div id="scoreBoard">Score: 0</div>
+<div id="gameContainer">
+    <div id="bow"></div>
+</div>
+<button id="restartBtn">Restart Game</button>
+
+<div id="controls">
+    <button class="btn" id="leftBtn">◀</button>
+    <button class="btn" id="shootBtn">⬆</button>
+    <button class="btn" id="rightBtn">▶</button>
+</div>
+
+<script>
+const gameContainer = document.getElementById('gameContainer');
+const bow = document.getElementById('bow');
+const scoreBoard = document.getElementById('scoreBoard');
+const restartBtn = document.getElementById('restartBtn');
+const leftBtn = document.getElementById('leftBtn');
+const rightBtn = document.getElementById('rightBtn');
+const shootBtn = document.getElementById('shootBtn');
+
+let bowPosition = 180;
+let arrows = [];
+let targets = [];
+let score = 0;
+let gameOver = false;
+let targetSpeed = 2;
+
+function updateBow() {
+    bow.style.left = bowPosition + 'px';
+}
+
+// Shoot arrow
+function shootArrow() {
+    const arrow = document.createElement('div');
+    arrow.classList.add('arrow');
+    arrow.style.left = bowPosition + 17 + 'px';
+    arrow.style.bottom = '80px';
+    arrow.style.transform = 'rotate(0deg)';
+    gameContainer.appendChild(arrow);
+    arrows.push(arrow);
+}
+
+// Create moving target
+function createTarget() {
+    const target = document.createElement('div');
+    target.classList.add('target');
+    target.style.left = Math.floor(Math.random() * (360)) + 'px';
+    target.style.top = Math.floor(Math.random() * 200) + 'px';
+    target.direction = Math.random() < 0.5 ? 1 : -1; 
+    gameContainer.appendChild(target);
+    targets.push(target);
+}
+
+// Move arrows
+function moveArrows() {
+    if(gameOver) return;
+    arrows.forEach((arrow, i) => {
+        let bottom = parseInt(arrow.style.bottom);
+        bottom += 8;
+        arrow.style.bottom = bottom + 'px';
+        arrow.style.transform = `rotate(-90deg)`; // arrow rotation
+
+        targets.forEach((target, j) => {
+            const arrowLeft = parseInt(arrow.style.left);
+            const arrowTop = gameContainer.offsetHeight - bottom - 20;
+            const targetLeft = parseInt(target.style.left);
+            const targetTop = parseInt(target.style.top);
+            if(arrowLeft + 5 > targetLeft && arrowLeft < targetLeft + 40 &&
+               arrowTop < targetTop + 40 && arrowTop + 20 > targetTop) {
+                score++;
+                scoreBoard.textContent = 'Score: ' + score;
+                arrow.remove();
+                arrows.splice(i,1);
+                target.style.backgroundColor = 'yellow';
+                target.style.transform = 'scale(1.2)';
+                setTimeout(() => {
+                    gameContainer.removeChild(target);
+                    targets.splice(j,1);
+                    createTarget();
+                },100);
+                if(score % 5 === 0) targetSpeed += 1;
+            }
+        });
+
+        if(bottom > 600) {
+            arrow.remove();
+            arrows.splice(i,1);
+        }
+    });
+    if(!gameOver) requestAnimationFrame(moveArrows);
+}
+
+// Move targets horizontally
+function moveTargets() {
+    if(gameOver) return;
+    targets.forEach(target => {
+        let left = parseInt(target.style.left);
+        left += target.direction * targetSpeed;
+        if(left < 0 || left > 360) target.direction *= -1;
+        target.style.left = left + 'px';
+    });
+    if(!gameOver) requestAnimationFrame(moveTargets);
+}
+
+// Initialize first target
+createTarget();
+moveArrows();
+moveTargets();
+
+// Keyboard controls including Tab
+document.addEventListener('keydown', e => {
+    if(gameOver) return;
+    e.preventDefault(); // prevent tab from moving focus
+    if(e.key === 'ArrowLeft' || e.key === 'a') bowPosition = Math.max(0, bowPosition - 20);
+    if(e.key === 'ArrowRight' || e.key === 'd') bowPosition = Math.min(360, bowPosition + 20);
+    if(e.key === 'ArrowUp' || e.key === 'w' || e.key === 'Tab') shootArrow();
+    updateBow();
+});
+
+// Mobile buttons
+leftBtn.addEventListener('click', () => { if(!gameOver) { bowPosition = Math.max(0, bowPosition - 20); updateBow(); } });
+rightBtn.addEventListener('click', () => { if(!gameOver) { bowPosition = Math.min(360, bowPosition + 20); updateBow(); } });
+shootBtn.addEventListener('click', () => { if(!gameOver) shootArrow(); });
+
+// Restart
+restartBtn.addEventListener('click', () => {
+    arrows.forEach(a => a.remove());
+    arrows = [];
+    targets.forEach(t => t.remove());
+    targets = [];
+    createTarget();
+    score = 0;
+    scoreBoard.textContent = 'Score: ' + score;
+    bowPosition = 180;
+    updateBow();
+    targetSpeed = 2;
+    gameOver = false;
+});
+</script>
+
+</body>
+</html>
